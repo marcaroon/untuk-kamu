@@ -123,7 +123,7 @@ body[data-s="kue"]:not(.pesta) .titik b{border-color:#0d0316}
 
 <!-- 1. KADO -->
 <section class="adegan on" id="kado">
- <h1 class="judul" id="jkado">untuk kamu</h1>
+ <h1 class="judul" id="jkado">buat kamu</h1>
  <div class="isi"><svg viewBox="0 0 320 300" role="button" tabindex="0" aria-label="Buka kado" id="kadosvg">
   <ellipse cx="160" cy="284" rx="112" ry="12" fill="#2b1020" opacity=".22"/>
   <g id="boks" stroke="#2b1020" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
@@ -192,7 +192,7 @@ body[data-s="kue"]:not(.pesta) .titik b{border-color:#0d0316}
 
 <!-- 4. PELUK -->
 <section class="adegan" id="peluk">
- <h2 class="judul" id="jpeluk">peluk?</h2>
+ <h2 class="judul" id="jpeluk">peyuk?</h2>
  <div class="isi"><svg viewBox="0 60 360 230" id="peluksvg" role="img" aria-label="Kita berdua dari jauh lalu berpelukan">
   <ellipse cx="180" cy="274" rx="172" ry="14" fill="#2b1020" opacity=".18"/>
   <path id="benang" d="M100 160Q180 100 260 160" fill="none" stroke="#fffdf8" stroke-width="6" stroke-dasharray="2 14" stroke-linecap="round"/>
@@ -217,7 +217,7 @@ body[data-s="kue"]:not(.pesta) .titik b{border-color:#0d0316}
 
 <!-- 5. SURAT -->
 <section class="adegan" id="surat">
- <h2 class="judul" id="jsurat">satu lagi</h2>
+ <h2 class="judul" id="jsurat">one more sayang</h2>
  <div class="isi" id="isisurat"><svg viewBox="0 0 280 200" id="amplop" role="button" tabindex="0" aria-label="Buka surat"><g stroke="#2b1020" stroke-width="5" stroke-linejoin="round"><rect x="20" y="24" width="240" height="156" rx="16" fill="#fffdf8"/><path d="M24 172l84-74M256 172l-84-74" fill="none"/><path d="M24 34l98 82q18 14 36 0l98-82" fill="#ffe14a"/><path d="M140 136c-34-22-32-48-14-48 8 0 14 8 14 13 0-5 6-13 14-13 18 0 20 26-14 48z" fill="#ff4f9a"/></g></svg>
   <article class="kertas" id="kertas" hidden></article></div>
  <div class="aksi" id="aksisurat"></div>
@@ -227,7 +227,7 @@ body[data-s="kue"]:not(.pesta) .titik b{border-color:#0d0316}
 /* ====== YANG BISA DIGANTI ====== */
 const BUKA = Date.parse("2026-12-30T00:00:00+07:00"); // kado baru bisa dibuka jam segini
 const SURAT = [
- "happy birthday, sayang",
+ "habede sayangku cintaku",
  "nanti kita tiup lilinnya bareng ya",
  "i love you"
 ];
@@ -289,7 +289,7 @@ let ketuk=0,kunci=false;
 function cekJam(){const s=intip?0:Math.ceil((BUKA-Date.now())/1000);const k=s>0;
  if(k){const p=n=>String(n).padStart(2,"0"),j=s/3600|0;$("jkado").innerHTML=`<span id="hitung">${j?p(j)+":":""}${p((s/60|0)%60)}:${p(s%60)}</span>`}
  if(k!==kunci){kunci=k;$("boks").classList.toggle("tidur",k);$("ngorok").toggleAttribute("hidden",!k);$("mtutup").toggleAttribute("hidden",!k);$("mbuka").toggleAttribute("hidden",k);
-  if(!k){$("jkado").textContent="untuk kamu";ketuk=0;hujan(3);getar([60,60,60])}}
+  if(!k){$("jkado").textContent="buat kamu";ketuk=0;hujan(3);getar([60,60,60])}}
  if(k)setTimeout(cekJam,250)}
 cekJam();
 tekan($("kadosvg"),async()=>{if(ketuk>2)return;suara();ulangAnim($("boks"),"kaget");$("boks").classList.remove("tidur");
@@ -321,7 +321,7 @@ function putarKue(t){if(kini!=="kue"||selesai)return;const dt=Math.min(.05,(t-la
  requestAnimationFrame(putarKue)}
 function padam(l){l.nyala=false;l.hidup=0;sfx.fuh();getar(25);for(let i=0;i<3;i++){const c=el("circle",{cx:l.x,cy:l.y-4,r:5,class:"asap",style:`animation-delay:${i*.18}s;transform-origin:${l.x}px ${l.y}px`,stroke:"none"},$("lilin"));setTimeout(()=>c.remove(),2400)}}
 async function habis(){siapTiup=false;tiupTombol=false;
- if(!bandel){bandel=true;$("jkue").textContent="";$("kuesvg").dataset.m="senyum";await tunggu(1300);const l=LILIN[3];l.nyala=true;l.hidup=.3;sfx.yah();$("jkue").textContent="eh, lagi!";ulangAnim($("jkue"),"boing");await tunggu(500);urutan=[3];siapTiup=true;return}
+ if(!bandel){bandel=true;$("jkue").textContent="";$("kuesvg").dataset.m="senyum";await tunggu(1300);const l=LILIN[3];l.nyala=true;l.hidup=.3;sfx.yah();$("jkue").textContent="lagi lagi sayang";ulangAnim($("jkue"),"boing");await tunggu(500);urutan=[3];siapTiup=true;return}
  selesai=true;if(mic){mic.st.getTracks().forEach(x=>x.stop());mic.src.disconnect();mic=null}
  $("meter").hidden=$("tiup").hidden=true;$("jkue").textContent="";await tunggu(1000);
  $("gelap").style.opacity=0;document.body.classList.add("pesta");$("kuesvg").dataset.m="girang";hurufin($("jkue"),"happy 24th, sayang");$("lanjut1").hidden=false;hujan(6);sfx.tada();getar([80,50,80,50,200]);setTimeout(()=>kini==="kue"&&mainLagu(true),1100)}
