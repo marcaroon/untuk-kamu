@@ -91,6 +91,9 @@ body[data-s="kue"]:not(.pesta) .titik b{border-color:#0d0316}
 .meter{width:min(240px,70vw);height:20px;border:3px solid #ffe9d2;border-radius:20px;overflow:hidden;padding:2px}
 .meter i{display:block;height:100%;width:100%;border-radius:20px;background:linear-gradient(90deg,var(--lime),var(--sun),var(--pink));transform-origin:0 50%;transform:scaleX(.02)}
 
+#kue3d{position:fixed;inset:0;width:100%;height:100%;z-index:1;display:none}
+.tiga[data-s="kue"] #kue3d{display:block}.tiga #kuesvg,.tiga .cahaya,.tiga .gelap{display:none}.tiga #kue{touch-action:none;cursor:grab}
+
 /* balon */
 .kolam{display:flex;flex-direction:column;width:100%;height:100%;max-height:560px;gap:6px}
 .kolam div{flex:1;min-height:0;display:flex;justify-content:center;gap:4px}
@@ -117,6 +120,7 @@ body[data-s="kue"]:not(.pesta) .titik b{border-color:#0d0316}
 </head>
 <body data-s="kado">
 <div class="latar" aria-hidden="true"><i class="sinar"></i><i class="bulat"></i><i class="catur"></i></div>
+<canvas id="kue3d" aria-hidden="true"></canvas>
 <canvas id="konfeti" aria-hidden="true"></canvas>
 <div class="atas"><div class="titik" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b></div>
 <button class="bulet" id="bisu" aria-label="Suara nyala atau mati"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"/><path class="bunyi" d="M15.5 9a4 4 0 010 6M18.5 6.500a8 8 0 010 11"/><path class="silang" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
@@ -306,17 +310,19 @@ LILIN.forEach((l,i)=>{const g=el("g",{},$("lilin")),dasar=l.a?142:138+(i%2?6:0);
  el("path",{d:`M${l.x} ${atas}v-8`,fill:"none","stroke-width":3},g);l.y=atas-6;
  l.api=el("g",{stroke:"none"},g);el("path",{d:"M0 2C-10-2-12-15 0-34 12-15 10-2 0 2Z",fill:"#ff8a1f"},l.api);el("path",{d:"M0 1C-6-1-7-10 0-21 7-10 6-1 0 1Z",fill:"#ffe96b"},l.api);
  l.hidup=0;l.nyala=false});
-let tiupTombol=false,mic=null,siapTiup=false,selesai=false,bandel=false,glow=0,lalu=0,basis=.02,urutan=[];
-async function masukKue(){ke("kue");requestAnimationFrame(putarKue);mainLagu(false);for(const l of LILIN){await tunggu(260);l.nyala=true;sfx.tap(1)}await tunggu(4500);if(!siapTiup&&!selesai){$("siap").hidden=false;$("siap").classList.add("boing")}}
-function kuatTiup(){let k=tiupTombol?.8:0;if(mic){mic.an.getFloatTimeDomainData(mic.buf);let s=0;for(const v of mic.buf)s+=v*v;const r=Math.sqrt(s/mic.buf.length);
-  if(r<basis*2)basis=basis*.98+r*.02;const m=Math.max(0,Math.min(1,(r-Math.max(.045,basis*2.5))/.12));mic.halus=mic.halus*.7+m*.3;k=Math.max(k,mic.halus)}return k}
-function putarKue(t){if(kini!=="kue"||selesai)return;const dt=Math.min(.05,(t-lalu)/1000||.016);lalu=t;const k=siapTiup?kuatTiup():0;
+let K3=null;const muat3D=import("./kue3d.js").then(m=>{K3=m.buat($("kue3d"))}).catch(e=>console.warn("3D tidak bisa dimuat, pakai kue biasa",e));
+let halusTombol=0,tiupTombol=false,mic=null,siapTiup=false,selesai=false,bandel=false,glow=0,lalu=0,basis=.02,urutan=[];
+async function masukKue(){await Promise.race([muat3D,tunggu(2500)]);if(K3)document.body.classList.add("tiga");else muat3D.then(()=>{K3=null});ke("kue");requestAnimationFrame(putarKue);mainLagu(false);for(const l of LILIN){await tunggu(260);l.nyala=true;sfx.tap(1)}await tunggu(4500);if(!siapTiup&&!selesai){$("siap").hidden=false;$("siap").classList.add("boing")}}
+function kuatTiup(dt){halusTombol+=((tiupTombol?.95:0)-halusTombol)*Math.min(1,dt*2.8);let k=halusTombol;if(mic){mic.an.getFloatTimeDomainData(mic.buf);let s=0;for(const v of mic.buf)s+=v*v;const r=Math.sqrt(s/mic.buf.length);
+  if(r<basis*2)basis=basis*.98+r*.02;const m=Math.max(0,Math.min(1,(r-Math.max(.045,basis*2.5))/.2));mic.halus=mic.halus*.7+m*.3;k=Math.max(k,mic.halus)}return k}
+function putarKue(t){if(kini!=="kue"||(selesai&&!K3))return;const dt=Math.min(.12,Math.max(.001,(t-lalu)/1000||.016));lalu=t;if(selesai){K3.update(t,dt,[0,0,0,0,0,0],0);requestAnimationFrame(putarKue);return}const k=siapTiup?kuatTiup(dt):0;
  if(siapTiup){$("meter").firstElementChild.style.transform=`scaleX(${Math.max(.02,k)})`;$("kuesvg").dataset.m=k>.12?"takut":"senyum"}
  let jml=0;const target=urutan.find(i=>LILIN[i].nyala);
- LILIN.forEach((l,i)=>{if(l.nyala){if(k>.1){const cepat=i===target?1.5:.3;l.hidup-=k*cepat*dt;if(i!==target)l.hidup=Math.max(.35,l.hidup);if(l.hidup<=.12)padam(l)}else l.hidup=Math.min(1,l.hidup+dt*1.5)}
+ LILIN.forEach((l,i)=>{if(l.nyala){if(k>.1){l.hidup-=(i===target?.25*k+1.7*Math.max(0,k-.2):.3*k)*dt;if(i!==target)l.hidup=Math.max(.35,l.hidup);if(l.hidup<=.12)padam(l)}else l.hidup=Math.min(1,l.hidup+dt*1.5)}
   const h=l.nyala?l.hidup:0,f=1+.08*Math.sin(t*.013+i*2)+.05*Math.sin(t*.031+i);jml+=h;
   l.api.setAttribute("transform",`translate(${l.x} ${l.y}) skewX(${-(k*34+4*Math.sin(t*.006+i))}) scale(${h*(1-.25*k)} ${h*f*(1-.4*k)})`)});
  glow+=(jml/6-glow)*.15;$("cahaya").style.opacity=glow;$("cahaya").style.transform=`scale(${.55+.45*glow+.015*Math.sin(t*.01)})`;$("gelap").style.opacity=(1-glow)*.5;
+ if(K3)K3.update(t,dt,LILIN.map(l=>l.nyala?l.hidup:0),k);
  if(siapTiup&&!LILIN.some(l=>l.nyala))habis();
  requestAnimationFrame(putarKue)}
 function padam(l){l.nyala=false;l.hidup=0;sfx.fuh();getar(25);for(let i=0;i<3;i++){const c=el("circle",{cx:l.x,cy:l.y-4,r:5,class:"asap",style:`animation-delay:${i*.18}s;transform-origin:${l.x}px ${l.y}px`,stroke:"none"},$("lilin"));setTimeout(()=>c.remove(),2400)}}
@@ -324,7 +330,7 @@ async function habis(){siapTiup=false;tiupTombol=false;
  if(!bandel){bandel=true;$("jkue").textContent="";$("kuesvg").dataset.m="senyum";await tunggu(1300);const l=LILIN[3];l.nyala=true;l.hidup=.3;sfx.yah();$("jkue").textContent="lagi lagi sayang";ulangAnim($("jkue"),"boing");await tunggu(500);urutan=[3];siapTiup=true;return}
  selesai=true;if(mic){mic.st.getTracks().forEach(x=>x.stop());mic.src.disconnect();mic=null}
  $("meter").hidden=$("tiup").hidden=true;$("jkue").textContent="";await tunggu(1000);
- $("gelap").style.opacity=0;document.body.classList.add("pesta");$("kuesvg").dataset.m="girang";hurufin($("jkue"),"happy 24th, sayang");$("lanjut1").hidden=false;hujan(6);sfx.tada();getar([80,50,80,50,200]);setTimeout(()=>kini==="kue"&&mainLagu(true),1100)}
+ $("gelap").style.opacity=0;document.body.classList.add("pesta");if(K3)K3.pesta();$("kuesvg").dataset.m="girang";hurufin($("jkue"),"happy 24th, sayang");$("lanjut1").hidden=false;hujan(6);sfx.tada();getar([80,50,80,50,200]);setTimeout(()=>kini==="kue"&&mainLagu(true),1100)}
 $("siap").onclick=async()=>{suara();stopLagu();$("siap").disabled=true;
  try{const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});await Promise.race([AC.resume(),tunggu(600)]);const src=AC.createMediaStreamSource(st),an=AC.createAnalyser();an.fftSize=1024;src.connect(an);mic={st,src,an,buf:new Float32Array(1024),halus:0}}catch(e){mic=null}
  $("siap").hidden=true;$("tiup").hidden=false;$("meter").hidden=false;$("jkue").textContent=mic?"tiup layarnya":"tahan tombolnya";if(!mic)$("tiup").textContent="tahan";
@@ -336,6 +342,10 @@ $("kuesvg").addEventListener("click",e=>{if(!selesai||!document.body.classList.c
  const dalam=(p.y>125&&p.y<212&&p.x>92&&p.x<268)||(p.y>=200&&p.y<340&&p.x>42&&p.x<318);if(!dalam)return;gigitan++;
  for(const[dx,dy,r]of[[-15,4,16],[2,-7,19],[17,5,15],[0,11,16]]){el("circle",{cx:p.x+dx,cy:p.y+dy,r:r+5},$("remah"));el("circle",{cx:p.x+dx,cy:p.y+dy,r},$("lubang"))}
  sfx.nyam();getar(30);$("kuesvg").dataset.m="aduh";clearTimeout(balikMuka);balikMuka=setTimeout(()=>$("kuesvg").dataset.m="girang",500)});
+let geser=null;const areaKue=$("kue");
+areaKue.addEventListener("pointerdown",e=>{if(K3&&!e.target.closest("button"))geser={x:e.clientX,j:0}});
+addEventListener("pointermove",e=>{if(geser&&K3){const d=e.clientX-geser.x;geser.x=e.clientX;geser.j+=Math.abs(d);K3.seret(d)}});
+["pointerup","pointercancel"].forEach(n=>addEventListener(n,e=>{if(!geser)return;const j=geser.j;geser=null;K3&&K3.lepas();if(n==="pointerup"&&j<9&&selesai&&K3&&kini==="kue"&&document.body.classList.contains("pesta")&&K3.gigit(e.clientX,e.clientY)){sfx.nyam();getar(30);sebar(e.clientX,e.clientY,8,false,4)}}));
 $("lanjut1").onclick=()=>{document.body.classList.remove("pesta");sfx.tap(2);ke("balon")};
 
 /* ---------- 3. balon ---------- */
